@@ -1,0 +1,12 @@
+# Generated synthetic data (regenerate with: python data_gen.py)
+data/
+
+# Trained weights (regenerate with: python train.py)
+*.pth
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
