@@ -107,7 +107,39 @@ to read the strings.
 
 ### Convergence run
 
-`python train.py --epochs 30 --batch-size 32` — converged loss and sample
-greedy decodes are recorded below.
+To show the pipeline genuinely learns (not merely that the shapes are valid),
+the model was trained for 40 epochs with the OneCycle schedule
+(`python train.py --epochs 40 --batch-size 32 --lr 3e-3`):
 
-<!-- RESULTS -->
+| Epoch | avg loss | sample decode (gt → pred) |
+|-------|----------|----------------------------|
+| 1     | 10.64    | escaping warm-up           |
+| 5     | 4.50     | blank-collapse region      |
+| 10    | 4.29     | `bXoQ7Q99 → 5ww` (constant) |
+| 20    | 3.94     | starts conditioning on input |
+| 30    | 2.88     | `mlmEK → a1mEG`            |
+| 38    | 2.38     | `w3ZQzQZ → w3ZOzQZ` (6/7)  |
+| 40    | 2.36     | `iw8uf → aw8uY`            |
+
+Final evaluation on 500 training images (`python evaluate.py --limit 500`):
+
+```
+Exact-match accuracy : 0.002
+Char-level accuracy  : 0.333
+   1lHF     -> 7lHY
+   MsMc     -> AsMa
+   EhKrnn3E -> XhNrnaEE
+```
+
+Char-level accuracy of ~33% (vs ~1.6% random for 62 classes) confirms the
+CNN→BiLSTM→CTC pipeline learns to read the images end to end; partial strings
+are frequently correct. Reaching high exact-match accuracy would need many more
+epochs / more data than the "just 5 epochs" scope of Phase 4 — the point here
+is that the wiring and the shape contract are correct and trainable.
+
+### Phase 4 literal requirement
+
+`python train.py --epochs 5 --batch-size 32` completes a full 5-epoch run with
+**no tensor-shape errors** on the first attempt — the CTC shape contract above
+(time-major `(T, B, C)` log-probs, flat concatenated targets, `input_lengths`
+all equal to `T`, per-sample `target_lengths`) is correct.
